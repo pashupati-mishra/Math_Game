@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Map - Math Adventure</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .map-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            margin-top: 20px;
+            padding-bottom: 50px;
+        }
+
+        .world-node {
+            width: 80%;
+            max-width: 400px;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .world-node:active:not(.locked) {
+            transform: translateY(8px);
+            box-shadow: none;
+        }
+
+        .world-node.locked {
+            background-color: #ddd !important;
+            color: #888 !important;
+            cursor: not-allowed;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .locked-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .world-forest { background-color: #9ADE7B; color: #fff; }
+        .world-ocean { background-color: #4CACBC; color: #fff; }
+        .world-space { background-color: #2b2e4a; color: #fff; }
+        .world-castle { background-color: #C282FA; color: #fff; }
+        .world-rainbow { background: linear-gradient(45deg, #FF9A9E, #FECFEF, #9ADE7B, #4CACBC); color: #fff; }
+
+        .path-line {
+            width: 10px;
+            height: 40px;
+            background-color: #ccc;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="topbar-container"></div>
+    
+    <div class="container" style="text-align: center;">
+        <h1 style="margin-top: 0; display: inline-block;">🗺️ World Map</h1>
+        <a href="profile.html" class="btn btn-secondary" style="float: right; padding: 10px 20px; font-size: 1.2rem;">👤 Profile</a>
+        
+        <div class="map-container" id="mapList">
+            <!-- Dynamically injected -->
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        const user = AppContext.getUser();
+        if (!user) window.location.href = 'index.html';
+
+        document.getElementById('topbar-container').innerHTML = AppContext.renderTopBar();
+
+        const worldsData = [
+            { id: 'forest', name: '🌳 Forest World', class: 'world-forest' },
+            { id: 'ocean', name: '🌊 Ocean World', class: 'world-ocean' },
+            { id: 'space', name: '🚀 Space World', class: 'world-space' },
+            { id: 'castle', name: '🏰 Castle World', class: 'world-castle' },
+            { id: 'rainbow', name: '🌈 Rainbow World', class: 'world-rainbow' }
+        ];
+
+        const mapList = document.getElementById('mapList');
+
+        worldsData.forEach((w, index) => {
+            const isUnlocked = user.progress[w.id].unlocked;
+            const maxLevel = user.progress[w.id].maxLevelCompleted;
+            
+            const node = document.createElement('div');
+            node.className = `world-node ${isUnlocked ? w.class : 'locked'}`;
+            
+            if (isUnlocked) {
+                node.innerHTML = `
+                    <div style="font-size: 2rem;">${w.name}</div>
+                    <div style="font-size: 1.2rem; margin-top: 10px; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 5px;">Levels Completed: ${maxLevel}/10</div>
+                `;
+                node.onclick = () => {
+                    window.location.href = `game.html?world=${w.id}`;
+                };
+            } else {
+                node.innerHTML = `
+                    <div class="locked-icon">🔒</div>
+                    <div>${w.name} (Locked)</div>
+                `;
+            }
+
+            mapList.appendChild(node);
+
+            // Add path line if not the last item
+            if (index < worldsData.length - 1) {
+                const line = document.createElement('div');
+                line.className = 'path-line';
+                mapList.appendChild(line);
+            }
+        });
+    </script>
+</body>
+</html>

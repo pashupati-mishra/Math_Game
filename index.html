@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Adventure</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            justify-content: center; 
+            align-items: center; 
+            text-align: center; 
+            background-image: linear-gradient(180deg, var(--bg-color), #fff);
+        }
+        .hero-title {
+            font-size: 5rem; 
+            color: var(--highlight); 
+            text-shadow: 4px 4px 0 var(--primary); 
+            margin-bottom: 10px;
+        }
+        @media (max-width: 600px) {
+            .hero-title { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="container" style="max-width: 800px;">
+        <div class="bounce">
+            <h1 class="hero-title">
+                🚀 Math Adventure
+            </h1>
+        </div>
+        
+        <p style="font-size: 1.8rem; color: var(--primary); font-weight: bold; margin-bottom: 40px;">
+            Solve math puzzles and explore magical worlds! 🌟
+        </p>
+
+        <div style="font-size: 6rem; margin-bottom: 40px;">
+            🦁 🐰 🐼
+        </div>
+
+        <div style="display: flex; gap: 20px; justify-content: center;">
+            <a href="login.html" class="btn btn-primary" style="font-size: 2rem; padding: 20px 40px; border-radius: 60px;">
+                Start Adventure!
+            </a>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // If already logged in, jump to map
+        if (AppContext.getUser()) {
+            const btn = document.querySelector('.btn-primary');
+            btn.href = "map.html";
+            btn.innerText = "Continue Adventure";
+            btn.classList.replace('btn-primary', 'btn-secondary');
+        }
+    </script>
+</body>
+</html>

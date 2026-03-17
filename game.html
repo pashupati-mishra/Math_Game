@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playing - Math Adventure</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Confetti script -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        .game-board {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .question-box {
+            font-size: 3rem;
+            padding: 40px;
+            background-color: var(--highlight);
+            border-radius: 20px;
+            border: 5px dashed var(--primary);
+            margin-bottom: 30px;
+            color: var(--dark);
+        }
+        @media (max-width: 600px) {
+            .question-box { font-size: 2rem; padding: 20px; }
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 600px;
+            margin: auto;
+        }
+        .option-btn {
+            font-size: 2.5rem;
+            padding: 30px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            background-color: white;
+            color: var(--primary);
+            font-weight: bold;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+        @media (max-width: 600px) {
+            .option-btn { font-size: 2rem; padding: 20px; }
+        }
+        .option-btn:active {
+            transform: translateY(8px);
+            box-shadow: none;
+        }
+        .hero-character {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        .correct-ans { background-color: var(--secondary) !important; color: white; }
+        .wrong-ans { background-color: var(--accent) !important; color: white; }
+        
+        #feedback {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 20px;
+            min-height: 40px;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div id="topbar-container"></div>
+    
+    <div class="container game-board">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <a href="map.html" class="btn btn-secondary" style="padding: 10px 20px; font-size: 1.2rem;">🚪 Quit</a>
+            <div style="font-size: 1.5rem; font-weight: bold; color: var(--purple);">
+                Level <span id="levelIndicator">1</span> / 10
+            </div>
+            <div style="width: 80px;"></div> <!-- spacer -->
+        </div>
+
+        <div class="hero-character bounce" id="character">🤔</div>
+        
+        <div class="question-box" id="questionBox">
+            Loading...
+        </div>
+
+        <div class="options-grid" id="optionsGrid">
+            <!-- Buttons injected here -->
+        </div>
+
+        <div id="feedback"></div>
+        
+        <button id="nextBtn" class="btn btn-primary hidden" style="margin-top: 30px; font-size: 2rem; padding: 15px 40px;">Next Question ➡️</button>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        const user = AppContext.getUser();
+        if (!user) window.location.href = 'index.html';
+
+        document.getElementById('topbar-container').innerHTML = AppContext.renderTopBar();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const worldId = urlParams.get('world') || 'forest';
+        
+        const maxLevels = 10;
+        let currentLevelIndex = 0; 
+        let questions = getQuestionsForLevel(user.classLevel, worldId, maxLevels);
+        let coinsEarnedThisLevel = 0;
+        let answeredCurrent = false;
+
+        const questionBox = document.getElementById('questionBox');
+        const optionsGrid = document.getElementById('optionsGrid');
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('nextBtn');
+        const character = document.getElementById('character');
+        const levelIndicator = document.getElementById('levelIndicator');
+
+        // Force reload animations properly
+        function triggerAnimation(element, animationClass) {
+            element.classList.remove(animationClass);
+            void element.offsetWidth; // trigger reflow
+            element.classList.add(animationClass);
+        }
+
+        function loadQuestion() {
+            answeredCurrent = false;
+            nextBtn.classList.add('hidden');
+            feedback.innerHTML = '';
+            character.innerText = '🤔';
+            character.className = 'hero-character';
+            triggerAnimation(character, 'bounce');
+            triggerAnimation(questionBox, 'bounce');
+
+            const q = questions[currentLevelIndex];
+            levelIndicator.innerText = (currentLevelIndex + 1);
+            questionBox.innerText = q.question;
+
+            optionsGrid.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(index, btn, q);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, btnElement, q) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            if (selectedIndex === q.correctIndex) {
+                // Correct
+                btnElement.classList.add('correct-ans');
+                character.innerText = '🥳';
+                character.classList.remove('bounce');
+                triggerAnimation(character, 'bounce');
+                feedback.innerHTML = `<span style="color: var(--secondary)">Super! +10 🪙</span>`;
+                coinsEarnedThisLevel += 10;
+                
+                // Update topbar coins visually immediately
+                document.getElementById('topbar-coins').innerText = user.coins + coinsEarnedThisLevel;
+
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            } else {
+                // Wrong
+                btnElement.classList.add('wrong-ans');
+                triggerAnimation(btnElement, 'shake');
+                buttons[q.correctIndex].classList.add('correct-ans');
+                character.innerText = '🙉';
+                character.classList.remove('bounce');
+                triggerAnimation(character, 'shake');
+                feedback.innerHTML = `<span style="color: var(--accent)">Oops! ${q.explanation}</span>`;
+            }
+
+            if (currentLevelIndex === maxLevels - 1) {
+                nextBtn.innerText = "Finish World 🌟";
+                nextBtn.classList.replace('btn-primary', 'btn-accent');
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        nextBtn.onclick = () => {
+            currentLevelIndex++;
+            if (currentLevelIndex >= maxLevels) {
+                // Finish world
+                const totalCoins = coinsEarnedThisLevel + 50; // Bonus
+                const stars = 1;
+                
+                AppContext.addRewards(totalCoins, stars);
+                AppContext.updateProgress(worldId, maxLevels);
+                
+                window.location.href = `reward.html?coins=${totalCoins}&stars=${stars}&world=${worldId}`;
+            } else {
+                loadQuestion();
+            }
+        };
+
+        // Start
+        loadQuestion();
+    </script>
+</body>
+</html>
